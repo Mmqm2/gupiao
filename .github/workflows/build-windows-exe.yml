@@ -1,0 +1,41 @@
+name: Build Windows EXE
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - work
+      - main
+
+jobs:
+  build-windows-exe:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install dependencies
+        run: python -m pip install -r requirements-build.txt
+
+      - name: Run tests
+        run: pytest -q
+        env:
+          PYTHONPATH: src
+
+      - name: Build gupiao.exe
+        run: pyinstaller --clean --onefile --name gupiao --paths src scripts/gupiao_cli.py
+
+      - name: Smoke test executable help
+        run: .\dist\gupiao.exe --help
+
+      - name: Upload executable artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: gupiao-windows-exe
+          path: dist/gupiao.exe
